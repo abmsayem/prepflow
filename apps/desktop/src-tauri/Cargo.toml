@@ -1,0 +1,72 @@
+[package]
+name = "prepflow-desktop"
+description = "PrepFlow desktop app — system-wide private voice dictation (Tauri 2)"
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+default-run = "prepflow-desktop"
+
+# This crate is intentionally its own workspace (not a member of the repo
+# root workspace): the Tauri app pulls GUI system dependencies
+# (webkit2gtk/GTK on Linux) that headless CI does not have. The empty
+# [workspace] table below is what actually makes it standalone — without
+# it every cargo command fails with "believes it's in a workspace".
+[workspace]
+
+# The desktop app needs the Tauri system prerequisites on Linux
+# (webkit2gtk-4.1, GTK3, librsvg, ayatana appindicator). Headless CI
+# machines without them cannot compile this crate — see docs/BUILDING.md.
+# The shared core (crates/prepflow-core) has no such requirement.
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+prepflow-core = { path = "../../../crates/prepflow-core" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+tauri = { version = "2", features = ["tray-icon", "image-png"] }
+tauri-plugin-single-instance = "2"
+tauri-plugin-global-shortcut = "2"
+tauri-plugin-dialog = "2"
+thiserror = "1"
+uuid = { version = "1", features = ["v4"] }
+reqwest = { version = "0.12", features = ["json", "stream"], default-features = false, optional = true }
+futures-util = { version = "0.3", optional = true }
+sha2 = "0.10"
+hex = "0.4"
+base64 = "0.22"
+parking_lot = "0.12"
+
+# --- optional platform integrations -------------------------------------
+# Local ASR with whisper.cpp (real on-device inference).
+whisper-rs = { version = "0.13", optional = true }
+# Microphone capture.
+cpal = { version = "0.15", optional = true }
+# Safe text insertion into the focused application.
+enigo = { version = "0.2", optional = true }
+active-win-pos-rs = { version = "0.8", optional = true }
+
+[features]
+default = ["local-asr", "audio", "insertion", "network"]
+# Local whisper.cpp ASR engine (pulls the C/C++ whisper.cpp build).
+local-asr = ["dep:whisper-rs"]
+# Microphone capture + input level metering.
+audio = ["dep:cpal"]
+# Target snapshot + keystroke insertion (system-wide dictation).
+insertion = ["dep:enigo", "dep:active-win-pos-rs"]
+# Licensing API client + AI provider calls + model downloads.
+network = ["dep:reqwest", "dep:futures-util"]
+# Demo subscription activation button + dev shortcuts. NEVER include in
+# release builds: real subscriptions come from the licensing service only.
+demo-licensing = []
+
+# NOTE for packagers: `cargo tauri build` uses all defaults. To build a
+# logic-only check on a headless machine:
+#   cargo check --no-default-features
+# (commands and stores still compile; audio/ASR/insertion return
+#  "feature not compiled" runtime errors.)
+
+[profile.release]
+lto = true
+strip = true

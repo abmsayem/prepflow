@@ -1,0 +1,20 @@
+[workspace]
+resolver = "2"
+members = ["crates/prepflow-core"]
+default-members = ["crates/prepflow-core"]
+
+# apps/desktop/src-tauri is intentionally its own workspace: the Tauri app
+# pulls GUI system dependencies (webkit2gtk/GTK on Linux) that headless CI
+# and this repository's sandbox builds do not have. Build it with:
+#   cd apps/desktop/src-tauri && cargo tauri dev
+# See docs/BUILDING.md.
+
+[workspace.package]
+version = "1.0.0"
+edition = "2021"
+license = "MIT"
+authors = ["PrepFlow contributors"]
+
+[profile.release]
+lto = true
+strip = true
